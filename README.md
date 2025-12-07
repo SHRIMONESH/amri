@@ -1,83 +1,213 @@
-# Amri
+# 📡 SocialPulse — Social Grievance Aggregation & Monitoring Platform
 
-Full‑stack application with a Flutter frontend and a Node.js backend.
+SocialPulse is a real-time social grievance aggregation and monitoring system that automatically scrapes social media platforms for complaints, enriches them with geographic metadata, stores them in Supabase, and makes them available through a Flutter mobile app for browsing, filtering, and analysis.
 
-## Overview
+---
 
-This project is organized as a monorepo with two main parts:
+## 🚀 High-Level Concept
 
-- **frontend** – Flutter application (mobile / possibly web) located in `frontend/`
-- **backend** – Node.js server located in `backend/`
+SocialPulse enables:
 
-## Tech Stack
+- 🔍 Automated scraping of grievance-related posts  
+- 🗺️ Geo-tagging for location-based grievance analysis  
+- 📱 Flutter mobile app for real-time browsing  
+- 🗄️ Supabase backend for storage and APIs  
+- ⏱️ Scheduled scraping to keep data updated  
 
-- **Frontend**: Flutter, Dart
-- **Backend**: Node.js (see `backend/package.json` for details)
-- **Package manager (backend)**: npm
+---
 
-## Project Structure
+## 🧠 Architecture Overview
 
-```text
-amri/
-  frontend/
-    lib/
-      main.dart        # Flutter entry point
-    ...
-  backend/
-    src/
-      index.js         # Node.js backend entry point
-    package.json
-    package-lock.json
-  README.md
-```
+### Data Flow
 
-## Getting Started
+---
 
-### Prerequisites
+## 🖥️ Backend Architecture (Node.js + Express)
 
-- Git
-- Node.js and npm
-- Flutter SDK (and a configured device/emulator)
+### 1. Express Server (`backend/src/index.js`)
+- Runs on port **3000**
+- Health check at `/`
+- API routes under `/api/explore`
 
-### Backend Setup
+---
 
-```bash
-cd backend
-npm install
-npm start
-```
+### 2. Scraper System
 
-By default, the backend will start on the port defined in `src/index.js` or configuration (adjust as needed).
+#### Twitter Scraper (`backend/src/explore/twitterScraper.js`)
+- Uses **twitter-api-v2**
+- Fetches posts via hashtags, keywords, location filters
+- Extracts:
+  - Text
+  - Images
+  - Geo-location metadata  
 
-### Frontend Setup
+#### Social Scraper (`backend/src/explore/socialScraper.js`)
+- Unified scraping interface  
+- Extendable for Facebook, Koo, etc.  
 
-In a new terminal:
+#### Scheduler (`backend/src/explore/scheduler.js`)
+- Uses **node-cron**
+- Runs every 15 minutes (configurable)
 
-```bash
-cd frontend
-flutter pub get
-flutter run
-```
+---
 
-Select your target device/emulator when prompted.
+### 3. Data Layer — Supabase (`backend/src/explore/supabaseClient.js`)
+- Handles PostgreSQL operations  
+- Writes to:
+  - `explore_posts`
+  - `complaints`
 
-## Running the App
+---
 
-1. Start the **backend** server.
-2. Run the **frontend** Flutter app.
-3. Ensure the frontend is configured to call the backend API URL and port.
+### 4. API Layer
+- **Explore Controller** (`exploreController.js`) — filtering, pagination  
+- **Explore Routes** (`exploreRoutes.js`) — maps endpoints  
 
-## Git & GitHub
+---
 
-This repository is intended to be hosted on GitHub under the user `SHRIMONESH`.
+## 📱 Frontend Architecture (Flutter)
 
-Basic flow:
+### State Management — BLoC  
+`frontend/lib/src/bloc/explore_bloc.dart`
+- Events: `FetchPosts`
+- States: Loading / Loaded / Error  
 
-1. Initialize Git and commit the project.
-2. Create a new GitHub repository (e.g. `amri`).
-3. Add the GitHub remote.
-4. Push the local code to GitHub.
+### UI Layer  
+`explore_screen.dart`
+- Displays posts  
+- Supports images, timestamps, location metadata  
 
-## License
+### Services Layer  
+`api_service.dart`
+- REST API client  
+- Converts JSON into Dart models  
 
-Add your preferred license here.
+### Models  
+`frontend/lib/src/models/`
+- Post Model  
+- Complaint Model  
+- Location Model  
+
+---
+
+## 🗄️ Database Schema (Supabase)
+
+### Table: `complaints`
+| Column | Type | Description |
+|--------|------|-------------|
+| id | uuid | Primary key |
+| title | text | Complaint title |
+| description | text | Full description |
+| location | text | City/Region |
+| latitude | float | Latitude |
+| longitude | float | Longitude |
+| status | text | Pending / In Progress / Resolved |
+| created_at | timestamptz | Auto timestamp |
+
+---
+
+### Table: `explore_posts`
+| Column | Type | Description |
+|--------|------|-------------|
+| id | uuid | Primary key |
+| source | text | twitter / facebook / koo |
+| external_id | text | Post ID from platform |
+| content | text | Post text |
+| image_url | text | Attached image |
+| geo_location | jsonb | lat, lng, address |
+| created_at | timestamptz | Timestamp |
+
+---
+
+## 📌 Use Cases
+
+### 1. Social Monitoring
+- Automatic scraping  
+- Keyword + location filters  
+- Structured storage in Supabase  
+
+### 2. Real-Time Aggregation
+- Supabase realtime sync  
+- Instant updates in app  
+
+### 3. Mobile User Flow
+- Browse posts  
+- Filter by category/location  
+- Load images + metadata  
+
+### 4. Geographic Insights
+- Geo-tagging  
+- Grievance trend analysis  
+
+### 5. Complaint Lifecycle
+- Convert posts into complaints  
+- Manage status changes  
+
+---
+
+## ⚙️ Technical Stack
+
+### Backend
+- Node.js  
+- Express  
+- twitter-api-v2  
+- node-cron  
+- supabase-js  
+- dotenv  
+
+### Frontend
+- Flutter  
+- flutter_bloc  
+- supabase_flutter  
+- http  
+- flutter_dotenv  
+
+---
+
+## 🌍 Environment Configuration
+
+### Backend `.env`
+
+
+---
+
+## 🔌 API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/` | Health check |
+| GET | `/api/explore/posts` | Fetch scraped posts |
+| GET | `/api/explore/complaints` | Fetch complaints |
+| POST | `/api/explore/scrape` | Trigger manual scraping |
+
+---
+
+## 🚀 Deployment & Scaling
+
+### Backend
+- Deployable on Vercel / Heroku / AWS  
+- Requires environment variables  
+- Cron for scheduled scraping  
+
+### Frontend
+- Deployable as Android app / Web app  
+- Uses Supabase realtime sync  
+- Supports offline caching  
+
+---
+
+## 🧩 Key Features Implemented
+- ✔ Automated social media scraping  
+- ✔ Location-aware grievance tagging  
+- ✔ Real-time Supabase sync  
+- ✔ Flutter mobile UI  
+- ✔ Complaint lifecycle support  
+- ✔ Extensible scraper system  
+- ✔ Secure environment-based configuration  
+
+---
+
+## 🏁 Final Summary
+
+**SocialPulse** is a complete end-to-end social grievance intelligence platform that combines automated scraping, geographic insights, a Flutter mobile UI, and a real-time Supabase backend to help governments, NGOs, journalists, and civic-tech teams understand public issues at scale.
+
